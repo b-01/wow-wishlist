@@ -10,6 +10,9 @@
     "C_EquipmentSet",
     "C_Item",
     "GetInventoryItemID",
+    "GetLootRollItemInfo",
+    "GetLootRollItemLink",
+    "issecretvalue",
     "LibStub",
     "format"
   ],

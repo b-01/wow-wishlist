@@ -5,3 +5,4 @@
 ## SavedVariables: WowWishlistDB
 
 AtlasLoot.lua
+Rolls.lua
