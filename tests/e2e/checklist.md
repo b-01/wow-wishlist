@@ -17,10 +17,19 @@ Then the alert can't work the way it's built, and the other checks with a group 
 
 1. Copy `WowWishlist/` to `_forever_/Interface/AddOns/`.
 2. Log in and type `/console scriptErrors 1`, so the game shows Lua errors. Then type `/reload`.
-3. Put one item on your AtlasLoot wishlist: open AtlasLoot with `/al` and click an item with Alt
-   and the left mouse button. With only one item you know which one `/wishlist test` picks. If your
-   lists already hold more, keep them, and type `/wishlist test` until the item you want shows.
-4. Give the item a short note: open the wishlist with `/al fav` and click the item with Alt and the
+3. Open your wishlist with `/al fav` and click **Settings**. Write down what **Active list** shows
+   and whether **Global lists** is ticked.
+4. Make an extra list for the checks without a group, so that you know what `/wishlist test` picks
+   from: untick **Global lists**, click **Add new list** and confirm. The new list is now the
+   **Active list**. Type `Checks` into **Name** and press Enter.
+5. Switch your other lists off. A list is switched on while **Always active for profile** is ticked,
+   or, for a global list, **Always active for all Profiles**. Choose each of your other lists in
+   **Active list** and untick what is ticked. Then tick **Global lists** and do the same for each
+   list there. Write down what you unticked.
+6. Untick **Global lists** and choose `Checks` in **Active list** again.
+7. Put one item on the list: open AtlasLoot with `/al` and click an item with Alt and the left mouse
+   button.
+8. Give the item a short note: open the wishlist with `/al fav` and click the item with Alt and the
    right mouse button.
 
 - [ ] Look at the screen and the chat after the `/reload`.
@@ -44,8 +53,8 @@ type it again.
 - [ ] Click the X if the alert still shows. Delete the whole note and save, then type
       `/wishlist test`.
       **Expected:** icon and name, and no empty line below the name.
-- [ ] Give the item a note again, put a second item on your wishlist, and type `/wishlist test`
-      twice.
+- [ ] Click the X if an alert still shows. Give the item a note again, put a second item on your
+      wishlist, and type `/wishlist test` twice.
       **Expected:** the rows are one below the other, and nothing overlaps.
 - [ ] Click the X on the top row.
       **Expected:** only that row goes, and the rows below it move up.
@@ -60,9 +69,21 @@ type it again.
       `/wishlist move` again. Type `/wishlist test` and open the character window. Then do the same
       with a bag.
       **Expected:** the character window and the bag cover the alert, and the X is hidden too.
+      Then close the bag and the character window, type `/wishlist move`, drag the window back to a
+      free spot, and type `/wishlist move` again.
 - [ ] Type `/wishlist test`. Click a character or creature in the game world through the alert,
       right beside the X.
       **Expected:** the character or creature is targeted, and the alert stays.
+
+## Back to your own lists
+
+The checks with a group use your own lists.
+
+1. Open `/al fav` and click **Settings**. Make sure that **Active list** shows `Checks`, then click
+   **Delete list** and confirm.
+2. Tick again what you unticked. Choose each of those lists in **Active list**, with **Global
+   lists** ticked for the global ones.
+3. Set **Global lists** and **Active list** back to what you wrote down at the start.
 
 ## With a group: does the alert work?
 
