@@ -56,3 +56,27 @@ function Reader.find(itemID)
 
   return { note = note }
 end
+
+-- Every item on the active list and the other switched-on lists, each once, in any order.
+---@return number[]? itemIDs nil while we can't read AtlasLoot's favourites
+function Reader.itemIDs()
+  if not favourites then
+    return nil
+  end
+
+  local found = {}
+  for _, keys in ipairs({ favourites.activeList, favourites.subItems }) do
+    for key in pairs(keys) do
+      -- The lists also hold their name and notes, under keys that are text.
+      if type(key) == "number" then
+        found[key] = true
+      end
+    end
+  end
+
+  local itemIDs = {}
+  for itemID in pairs(found) do
+    table.insert(itemIDs, itemID)
+  end
+  return itemIDs
+end

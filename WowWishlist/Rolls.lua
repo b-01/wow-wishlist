@@ -26,15 +26,13 @@ local function indexOf(rollID)
   end
 end
 
+-- Adds a row if the item is on the wishlist.
 ---@param rollID number
----@return "added"|"ignored"|"hidden"
-function Rolls.start(rollID)
-  local link = GetLootRollItemLink(rollID)
-  local icon, name = GetLootRollItemInfo(rollID)
-  -- Touching a hidden value raises an error, so this has to come before any other use.
-  if issecretvalue(link) or issecretvalue(name) then
-    return "hidden"
-  end
+---@param link string?
+---@param name string?
+---@param icon number
+---@return "added"|"ignored"
+function Rolls.add(rollID, link, name, icon)
   -- Both are nil for a roll that is already gone. We can be told about the same roll twice.
   if not link or not name or indexOf(rollID) or dismissed[rollID] then
     return "ignored"
@@ -48,6 +46,18 @@ function Rolls.start(rollID)
 
   table.insert(rows, { rollID = rollID, name = name, icon = icon, note = entry.note })
   return "added"
+end
+
+---@param rollID number
+---@return "added"|"ignored"|"hidden"
+function Rolls.start(rollID)
+  local link = GetLootRollItemLink(rollID)
+  local icon, name = GetLootRollItemInfo(rollID)
+  -- Touching a hidden value raises an error, so this has to come before any other use.
+  if issecretvalue(link) or issecretvalue(name) then
+    return "hidden"
+  end
+  return Rolls.add(rollID, link, name, icon)
 end
 
 local function removeRow(rollID)

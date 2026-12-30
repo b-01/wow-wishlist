@@ -32,7 +32,9 @@ tools/check.sh         every check in one command
 - The only global names of our own are `WowWishlistDB`, `SLASH_WOWWISHLIST1` and the
   `SlashCmdList` entry.
 - Every addon Lua file starts with `local _, ns = ...` and adds its module to `ns`.
-- No mock mode in the addon. Stand-ins for game functions exist only in `tests/`.
+- No mock mode in the addon, with one exception b01 asked for: `/wishlist test`. The item, its
+  note and its icon are real, only the roll is pretend. Stand-ins for game functions exist only in
+  `tests/`.
 - Write comments and docs in plain language, describing the code as it is.
 - Use conventional commits and never `--no-verify`. `tools/check.sh` passes before every commit.
 

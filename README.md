@@ -1,8 +1,12 @@
 # WoW Wishlist
 
 An addon for World of Warcraft: Forever. When a loot roll starts for an item on your AtlasLoot
-wishlist, a small window shows the item's icon, name and note, and a short sound plays. Type
-`/wishlist move` to drag the window somewhere else, and type it again when you're done.
+wishlist, a small window shows the item's icon, name and note, and a short sound plays. The alert
+goes away when the roll ends, and the X next to it hides it sooner.
+
+- `/wishlist move` lets you drag the window somewhere else. Type it again when you're done.
+- `/wishlist test` shows the alert for one of your wishlist items, as if it had dropped, so you
+  can see it without waiting for a drop. It goes away after 60 seconds.
 
 ## What you need
 

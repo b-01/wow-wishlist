@@ -3,12 +3,19 @@ local game = require("tests.support.game")
 local WISHLIST_LINK = "|cnIQ3:|Hitem:7723::::::::42:1484::75:::::::|h[Mograine's Might]|h|r"
 local OTHER_LINK = "|cnIQ1:|Hitem:2589::::::::42:1484:::::::::|h[Linen Cloth]|h|r"
 
+local CANT_READ = "WoW Wishlist: can't read AtlasLoot's favourites, so there will be no roll alerts. "
+  .. "AtlasLoot may have changed in an update."
+
 describe("Main", function()
   local connected, dbAtRestore, moving, shown, soundsPlayed, window
+  -- wishlist holds the item IDs on the lists. The test calls what's in loads when the items' data
+  -- arrives, and what's in timers when their time is up.
+  local wishlist, unknownItems, createdItems, loads, timers
 
   before_each(function()
     game.reset()
     connected, dbAtRestore, moving, shown, soundsPlayed = true, nil, false, {}, 0
+    wishlist, unknownItems, createdItems, loads, timers = { 7723 }, {}, {}, {}, {}
 
     SlashCmdList = {}
     SOUNDKIT = { ALARM_CLOCK_WARNING_3 = 12889 }
@@ -30,6 +37,30 @@ describe("Main", function()
     issecretvalue = function(_)
       return false
     end
+    C_Item = {
+      DoesItemExistByID = function(itemID)
+        return not unknownItems[itemID]
+      end,
+      GetItemInfo = function(itemID)
+        assert.equal(7723, itemID)
+        return "Mograine's Might", WISHLIST_LINK, 3, 42, 37, "Armor", "Plate", 1, "", 133052
+      end,
+    }
+    Item = {
+      CreateFromItemID = function(_, itemID)
+        table.insert(createdItems, itemID)
+        return {
+          ContinueOnItemLoad = function(_, callback)
+            table.insert(loads, callback)
+          end,
+        }
+      end,
+    }
+    C_Timer = {
+      After = function(seconds, callback)
+        table.insert(timers, { seconds = seconds, callback = callback })
+      end,
+    }
 
     window = {
       -- Copies the rows, so a test only sees changes that Main.lua asked the window to show.
@@ -49,6 +80,11 @@ describe("Main", function()
       AtlasLoot = {
         connect = function()
           return connected
+        end,
+        itemIDs = function()
+          if connected then
+            return wishlist
+          end
         end,
         find = function(itemID)
           if connected and itemID == 7723 then
@@ -199,10 +235,7 @@ describe("Main", function()
   it("says so when AtlasLoot can't be read", function()
     connected = false
     game.fire("PLAYER_LOGIN")
-    assert.same({
-      "WoW Wishlist: can't read AtlasLoot's favourites, so there will be no roll alerts. "
-        .. "AtlasLoot may have changed in an update.",
-    }, game.printed)
+    assert.same({ CANT_READ }, game.printed)
 
     game.fire("START_LOOT_ROLL", 11, 60000)
     assert.same({}, shown)
@@ -221,13 +254,114 @@ describe("Main", function()
     }, game.printed)
   end)
 
+  local function arrive()
+    for _, callback in ipairs(loads) do
+      callback()
+    end
+    loads = {}
+  end
+
+  local function testAlert(text)
+    SlashCmdList.WOWWISHLIST(text or "test")
+    arrive()
+  end
+
+  local function shownRollIDs()
+    local ids = {}
+    for i, row in ipairs(shown) do
+      ids[i] = row.rollID
+    end
+    return ids
+  end
+
+  for _, text in ipairs({ "test", " Test " }) do
+    it("/wishlist " .. text .. " shows one of the wishlist items", function()
+      game.fire("PLAYER_LOGIN")
+      testAlert(text)
+      assert.same({
+        { rollID = -1, name = "Mograine's Might", icon = 133052, note = "main hand for healing" },
+      }, shown)
+      assert.equal(1, soundsPlayed)
+      assert.same({}, game.printed)
+    end)
+  end
+
+  it("waits for the item's data", function()
+    game.fire("PLAYER_LOGIN")
+    SlashCmdList.WOWWISHLIST("test")
+    assert.same({}, shown)
+    assert.equal(0, soundsPlayed)
+    assert.same({}, timers)
+    arrive()
+    assert.equal(1, #shown)
+    assert.equal(1, soundsPlayed)
+  end)
+
+  it("adds a row each time", function()
+    game.fire("PLAYER_LOGIN")
+    testAlert()
+    testAlert()
+    assert.same({ -1, -2 }, shownRollIDs())
+  end)
+
+  it("ends a test alert after 60 seconds", function()
+    game.fire("PLAYER_LOGIN")
+    testAlert()
+    game.fire("START_LOOT_ROLL", 11, 60000)
+    assert.equal(1, #timers)
+    assert.equal(60, timers[1].seconds)
+    timers[1].callback()
+    assert.same({ 11 }, shownRollIDs())
+  end)
+
+  it("copes with a test alert that was dismissed", function()
+    game.fire("PLAYER_LOGIN")
+    testAlert()
+    game.fire("START_LOOT_ROLL", 11, 60000)
+    window.onDismiss(-1)
+    timers[1].callback()
+    assert.same({ 11 }, shownRollIDs())
+  end)
+
+  it("only picks items the game knows", function()
+    wishlist, unknownItems = { 6948, 7723 }, { [6948] = true }
+    game.fire("PLAYER_LOGIN")
+    -- The item is picked at random, so once could be luck.
+    for _ = 1, 30 do
+      testAlert()
+    end
+    assert.equal(30, #createdItems)
+    for _, itemID in ipairs(createdItems) do
+      assert.equal(7723, itemID)
+    end
+  end)
+
+  it("says so when there's no item to test with", function()
+    wishlist, unknownItems = { 6948 }, { [6948] = true }
+    game.fire("PLAYER_LOGIN")
+    testAlert()
+    wishlist = {}
+    testAlert()
+    local text = "WoW Wishlist: there's no item on your switched-on AtlasLoot lists to test with."
+    assert.same({ text, text }, game.printed)
+    assert.same({}, createdItems)
+    assert.same({}, shown)
+  end)
+
+  it("/wishlist test says so when AtlasLoot can't be read", function()
+    connected = false
+    testAlert()
+    assert.same({ CANT_READ }, game.printed)
+    assert.same({}, shown)
+  end)
+
   it("/wishlist explains itself", function()
     SlashCmdList.WOWWISHLIST("")
     SlashCmdList.WOWWISHLIST("remove")
     assert.is_false(moving)
-    assert.same({
-      "WoW Wishlist: /wishlist move lets you drag the alert window.",
-      "WoW Wishlist: /wishlist move lets you drag the alert window.",
-    }, game.printed)
+    local move = "WoW Wishlist: /wishlist move lets you drag the alert window."
+    local test = "WoW Wishlist: /wishlist test shows the alert for one of your wishlist items, "
+      .. "as if it had dropped."
+    assert.same({ move, test, move, test }, game.printed)
   end)
 end)

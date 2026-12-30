@@ -60,6 +60,16 @@ describe("Rolls", function()
     }, ns.Rolls.rows())
   end)
 
+  it("adds a row for an item that isn't from a roll", function()
+    GetLootRollItemLink = function(_)
+      error("there is no roll to ask about")
+    end
+    assert.equal("added", ns.Rolls.add(-1, LINK, NAME, 133052))
+    assert.same({
+      { rollID = -1, name = NAME, icon = 133052, note = "main hand for healing" },
+    }, ns.Rolls.rows())
+  end)
+
   it("ignores an item that isn't on the wishlist", function()
     GetLootRollItemLink = function(_)
       return "|cnIQ1:|Hitem:2589::::::::42:1484:::::::::|h[Linen Cloth]|h|r"

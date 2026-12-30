@@ -4,6 +4,18 @@ local function say(text)
   print("WoW Wishlist: " .. text)
 end
 
+local function sayCantReadFavourites()
+  say(
+    "can't read AtlasLoot's favourites, so there will be no roll alerts. "
+      .. "AtlasLoot may have changed in an update."
+  )
+end
+
+local function showAlerts()
+  ns.AlertWindow.refresh(ns.Rolls.rows())
+  PlaySound(SOUNDKIT.ALARM_CLOCK_WARNING_3, "Master")
+end
+
 -- Once the game hides one item it probably hides the next one too. Saying it once is enough.
 local saidHidden = false
 
@@ -20,8 +32,7 @@ local function startRolls(rollIDs)
   end
 
   if added then
-    ns.AlertWindow.refresh(ns.Rolls.rows())
-    PlaySound(SOUNDKIT.ALARM_CLOCK_WARNING_3, "Master")
+    showAlerts()
   end
 end
 
@@ -38,10 +49,7 @@ function onEvent.PLAYER_LOGIN()
   ns.AlertWindow.restorePosition()
   -- AtlasLoot has set up its favourites by now.
   if not ns.AtlasLoot.connect() then
-    say(
-      "can't read AtlasLoot's favourites, so there will be no roll alerts. "
-        .. "AtlasLoot may have changed in an update."
-    )
+    sayCantReadFavourites()
   end
 end
 
@@ -79,15 +87,62 @@ frame:SetScript("OnEvent", function(_, event, ...)
   onEvent[event](...)
 end)
 
+local TEST_SECONDS = 60
+
+-- Counts down from -1, so a test roll never has the ID of a real one.
+local lastTestRollID = 0
+
+-- The game has to have the item's data before this is called.
+local function startTestRoll(itemID)
+  lastTestRollID = lastTestRollID - 1
+  local rollID = lastTestRollID
+  local name, link, _, _, _, _, _, _, _, icon = C_Item.GetItemInfo(itemID)
+  if ns.Rolls.add(rollID, link, name, icon) == "added" then
+    showAlerts()
+    C_Timer.After(TEST_SECONDS, function()
+      onEvent.CANCEL_LOOT_ROLL(rollID)
+    end)
+  end
+end
+
+local function test()
+  local itemIDs = ns.AtlasLoot.itemIDs()
+  if not itemIDs then
+    sayCantReadFavourites()
+    return
+  end
+
+  -- Asking for the data of an item the game doesn't know raises an error.
+  local known = {}
+  for _, itemID in ipairs(itemIDs) do
+    if C_Item.DoesItemExistByID(itemID) then
+      table.insert(known, itemID)
+    end
+  end
+  if #known == 0 then
+    say("there's no item on your switched-on AtlasLoot lists to test with.")
+    return
+  end
+
+  local itemID = known[math.random(#known)]
+  Item:CreateFromItemID(itemID):ContinueOnItemLoad(function()
+    startTestRoll(itemID)
+  end)
+end
+
 SLASH_WOWWISHLIST1 = "/wishlist"
 SlashCmdList.WOWWISHLIST = function(text)
-  if text:lower():match("^%s*move%s*$") then
+  local command = text:lower():match("^%s*(.-)%s*$")
+  if command == "move" then
     if ns.AlertWindow.toggleMoving() then
       say("drag the window, then type /wishlist move again.")
     else
       say("position saved.")
     end
+  elseif command == "test" then
+    test()
   else
     say("/wishlist move lets you drag the alert window.")
+    say("/wishlist test shows the alert for one of your wishlist items, as if it had dropped.")
   end
 end

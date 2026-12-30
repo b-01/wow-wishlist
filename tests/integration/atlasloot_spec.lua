@@ -148,6 +148,37 @@ describe("AtlasLoot", function()
     assert.same({}, ns.AtlasLoot.find(2589))
   end)
 
+  local function sortedItemIDs()
+    local ids = ns.AtlasLoot.itemIDs()
+    table.sort(ids)
+    return ids
+  end
+
+  it("lists the items of the active and the switched-on lists", function()
+    local profile = switchedOnList("P2", false)
+    profile.__name = "Offhand"
+    put(profile, 2589, "offhand")
+    put(profile, 7723)
+    put(switchedOnList("G2", true), 2592)
+    favourites:UpdateDb()
+    assert.same({ 2589, 2592, 6948, 7723 }, sortedItemIDs())
+  end)
+
+  it("leaves out lists that aren't switched on", function()
+    favourites.db.lists.P2 = {}
+    favourites.globalDb.lists.G2 = {}
+    put(favourites.db.lists.P2, 2589)
+    put(favourites.globalDb.lists.G2, 2592)
+    favourites:UpdateDb()
+    assert.same({ 6948, 7723 }, sortedItemIDs())
+  end)
+
+  it("gives an empty list for an empty wishlist", function()
+    assert.is_true(favourites:RemoveItemID(7723))
+    assert.is_true(favourites:RemoveItemID(6948))
+    assert.same({}, ns.AtlasLoot.itemIDs())
+  end)
+
   -- Everything of AtlasLoot's that we need, each with a way to take it away.
   for what, takeAway in pairs({
     ["AtlasLoot.Addons is gone"] = function()
@@ -185,6 +216,7 @@ describe("AtlasLoot", function()
       takeAway()
       assert.is_false(ns.AtlasLoot.connect())
       assert.is_nil(ns.AtlasLoot.find(7723))
+      assert.is_nil(ns.AtlasLoot.itemIDs())
     end)
   end
 end)
