@@ -63,8 +63,18 @@ describe("AlertWindow", function()
     frame.shown = true
     frame.lines = {}
     frame.scripts = {}
+    -- The game puts a frame right above its parent, but the X's template asks for level 510.
+    frame.level = kind == "Button" and 510 or (parent and parent.level or 0) + 1
 
     frame.CreateTexture = createRegion
+
+    function frame:GetFrameLevel()
+      return self.level
+    end
+
+    function frame:SetFrameLevel(level)
+      self.level = level
+    end
 
     function frame:CreateFontString()
       local line = createText()
@@ -294,6 +304,14 @@ describe("AlertWindow", function()
     ns.AlertWindow.toggleMoving()
     ns.AlertWindow.refresh({ CLOTH })
     assert.same({ first }, framesTakingMouse())
+  end)
+
+  -- Higher up, the X would show through a window that covers the alert, and take its clicks.
+  it("keeps the X right above its row", function()
+    ns.AlertWindow.refresh({ MIGHT, CLOTH })
+    for _, button in ipairs(closeButtons()) do
+      assert.equal(button.parent:GetFrameLevel() + 1, button:GetFrameLevel())
+    end
   end)
 
   it("tells which roll was dismissed", function()

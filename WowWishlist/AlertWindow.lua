@@ -69,6 +69,9 @@ local function createRowFrame(above)
   local close = CreateFrame("Button", nil, frame, "UIPanelCloseButtonNoScripts")
   close:SetSize(CLOSE_SIZE, CLOSE_SIZE)
   close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+  -- The template puts it far above everything else, so it would show through a window that covers
+  -- the alert, and take clicks there.
+  close:SetFrameLevel(frame:GetFrameLevel() + 1)
   close:SetScript("OnClick", function()
     -- Read at the click, because a row is filled again with another roll when one above it goes.
     AlertWindow.onDismiss(frame.rollID)
