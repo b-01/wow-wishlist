@@ -8,4 +8,5 @@ ItemInput.lua
 AtlasLoot.lua
 Rolls.lua
 AlertWindow.lua
+AddWindow.lua
 Main.lua
