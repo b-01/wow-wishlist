@@ -4,7 +4,18 @@ std = "lua51"
 globals = { "WowWishlistDB", "SLASH_WOWWISHLIST1", "SlashCmdList" }
 
 -- Other addons' and the game's names that the addon only reads.
-read_globals = { "AtlasLoot", "GetLootRollItemInfo", "GetLootRollItemLink", "issecretvalue" }
+read_globals = {
+  "AtlasLoot",
+  "BACKDROP_TOAST_12_12",
+  "CreateFrame",
+  "GetActiveLootRollIDs",
+  "GetLootRollItemInfo",
+  "GetLootRollItemLink",
+  "PlaySound",
+  "SOUNDKIT",
+  "UIParent",
+  "issecretvalue",
+}
 
 -- Tests may also replace game functions with stand-ins.
 files["tests"] = {
@@ -15,10 +26,14 @@ files["tests"] = {
     "C_EquipmentSet",
     "C_Item",
     "CreateFrame",
+    "GetActiveLootRollIDs",
     "GetInventoryItemID",
     "GetLootRollItemInfo",
     "GetLootRollItemLink",
     "LibStub",
+    "PlaySound",
+    "SOUNDKIT",
+    "UIParent",
     "format",
     "getfenv",
     "issecretvalue",

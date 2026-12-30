@@ -14,7 +14,7 @@ WowWishlist/
 └── Main.lua           events, sound, chat messages, /wishlist
 tests/
 ├── support/game.lua   stand-ins for game functions, and loading addon files
-├── unit/              tests for one file at a time
+├── unit/              our own code, with stand-ins for the game and AtlasLoot
 ├── integration/       our code against AtlasLoot's real favourites code
 └── e2e/checklist.md   what to check in the game
 tools/check.sh         every check in one command

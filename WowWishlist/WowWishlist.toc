@@ -6,3 +6,5 @@
 
 AtlasLoot.lua
 Rolls.lua
+AlertWindow.lua
+Main.lua
