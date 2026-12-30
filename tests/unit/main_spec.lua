@@ -97,6 +97,15 @@ describe("Main", function()
     assert.equal(12, shown[1].rollID)
   end)
 
+  it("removes the alert after a Need roll", function()
+    game.fire("PLAYER_LOGIN")
+    game.fire("START_LOOT_ROLL", 11, 60000)
+    game.fire("START_LOOT_ROLL", 12, 60000)
+    game.fire("MAIN_SPEC_NEED_ROLL", 11, 87, true)
+    assert.equal(1, #shown)
+    assert.equal(12, shown[1].rollID)
+  end)
+
   it("removes every alert when all rolls end", function()
     game.fire("PLAYER_LOGIN")
     game.fire("START_LOOT_ROLL", 11, 60000)
@@ -125,6 +134,27 @@ describe("Main", function()
     game.fire("PLAYER_ENTERING_WORLD", false, false)
     assert.equal(2, #shown)
     assert.equal(1, soundsPlayed)
+  end)
+
+  it("drops the rolls that ended without us hearing of it", function()
+    game.fire("PLAYER_LOGIN")
+    game.fire("START_LOOT_ROLL", 11, 60000)
+    game.fire("START_LOOT_ROLL", 12, 60000)
+    local soundsBefore = soundsPlayed
+    GetActiveLootRollIDs = function()
+      return { 12 }
+    end
+    game.fire("PLAYER_ENTERING_WORLD", false, false)
+    assert.equal(1, #shown)
+    assert.equal(12, shown[1].rollID)
+    assert.equal(soundsBefore, soundsPlayed)
+  end)
+
+  it("empties the window when no roll is open any more", function()
+    game.fire("PLAYER_LOGIN")
+    game.fire("START_LOOT_ROLL", 11, 60000)
+    game.fire("PLAYER_ENTERING_WORLD", false, false)
+    assert.same({}, shown)
   end)
 
   it("says once that the game hides the item", function()

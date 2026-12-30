@@ -39,9 +39,13 @@ function onEvent.PLAYER_LOGIN()
   end
 end
 
--- After /reload the game doesn't announce rolls that are still open, so ask for them.
+-- After /reload the game doesn't announce rolls that are still open, so ask for them. A row whose
+-- roll isn't among them is over, even if we never heard it end.
 function onEvent.PLAYER_ENTERING_WORLD()
-  startRolls(GetActiveLootRollIDs())
+  local rollIDs = GetActiveLootRollIDs()
+  ns.Rolls.keepOnly(rollIDs)
+  ns.AlertWindow.refresh(ns.Rolls.rows())
+  startRolls(rollIDs)
 end
 
 function onEvent.START_LOOT_ROLL(rollID)
@@ -52,6 +56,9 @@ function onEvent.CANCEL_LOOT_ROLL(rollID)
   ns.Rolls.remove(rollID)
   ns.AlertWindow.refresh(ns.Rolls.rows())
 end
+
+-- After a Need roll the game can send this and no CANCEL_LOOT_ROLL.
+onEvent.MAIN_SPEC_NEED_ROLL = onEvent.CANCEL_LOOT_ROLL
 
 function onEvent.CANCEL_ALL_LOOT_ROLLS()
   ns.Rolls.clear()

@@ -53,6 +53,21 @@ function Rolls.remove(rollID)
   end
 end
 
+-- Drops the rows of all other rolls. We aren't always told that a roll ended.
+---@param rollIDs number[]
+function Rolls.keepOnly(rollIDs)
+  local open = {}
+  for _, rollID in ipairs(rollIDs) do
+    open[rollID] = true
+  end
+  -- From the end, so removing a row doesn't move the ones still to be looked at.
+  for i = #rows, 1, -1 do
+    if not open[rows[i].rollID] then
+      table.remove(rows, i)
+    end
+  end
+end
+
 function Rolls.clear()
   rows = {}
 end

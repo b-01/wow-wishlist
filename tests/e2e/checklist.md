@@ -51,8 +51,15 @@ You don't need a group for this.
       **Expected:** icon and name, and no empty line below the name.
 - [ ] A roll starts for an item that isn't on your wishlist.
       **Expected:** no window and no sound.
-- [ ] Roll on a wishlist item, or pass.
-      **Expected:** its alert goes away.
+- [ ] Roll Need on a wishlist item.
+      **Expected:** its alert goes away right after your click, without waiting for the others to
+      roll.
+- [ ] Roll Greed on a wishlist item.
+      **Expected:** its alert goes away right after your click, without waiting for the others to
+      roll.
+- [ ] Pass on a wishlist item.
+      **Expected:** its alert goes away right after your click, without waiting for the others to
+      roll.
 - [ ] Don't click anything and let the time for a wishlist item run out.
       **Expected:** its alert goes away when the roll ends.
 - [ ] Type `/reload` while a roll for a wishlist item is open.
