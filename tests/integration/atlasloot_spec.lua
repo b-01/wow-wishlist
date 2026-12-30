@@ -148,17 +148,45 @@ describe("AtlasLoot", function()
     assert.same({}, ns.AtlasLoot.find(2589))
   end)
 
-  it("doesn't connect when IsFavouriteItemID is gone", function()
-    favourites.IsFavouriteItemID = nil
-    assert.is_false(ns.AtlasLoot.connect())
-    assert.is_nil(ns.AtlasLoot.find(7723))
-  end)
-
-  it("doesn't connect when the other lists can't be read", function()
-    favourites.subItems = nil
-    assert.is_false(ns.AtlasLoot.connect())
-    assert.is_nil(ns.AtlasLoot.find(7723))
-  end)
+  -- Everything of AtlasLoot's that we need, each with a way to take it away.
+  for what, takeAway in pairs({
+    ["AtlasLoot.Addons is gone"] = function()
+      AtlasLoot.Addons = nil
+    end,
+    ["GetAddon is gone"] = function()
+      AtlasLoot.Addons.GetAddon = nil
+    end,
+    ["activeList is gone"] = function()
+      favourites.activeList = nil
+    end,
+    ["the other lists can't be read"] = function()
+      favourites.subItems = nil
+    end,
+    ["db is gone"] = function()
+      favourites.db = nil
+    end,
+    ["db.lists is gone"] = function()
+      favourites.db.lists = nil
+    end,
+    ["globalDb is gone"] = function()
+      favourites.globalDb = nil
+    end,
+    ["globalDb.lists is gone"] = function()
+      favourites.globalDb.lists = nil
+    end,
+    ["IsFavouriteItemID is gone"] = function()
+      favourites.IsFavouriteItemID = nil
+    end,
+    ["GetItemNote is gone"] = function()
+      favourites.GetItemNote = nil
+    end,
+  }) do
+    it("doesn't connect when " .. what, function()
+      takeAway()
+      assert.is_false(ns.AtlasLoot.connect())
+      assert.is_nil(ns.AtlasLoot.find(7723))
+    end)
+  end
 end)
 
 -- A block of its own, because busted can't take away a global that a before_each has set.

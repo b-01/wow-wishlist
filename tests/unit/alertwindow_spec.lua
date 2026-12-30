@@ -3,11 +3,14 @@ local game = require("tests.support.game")
 local MIGHT = { rollID = 11, name = "Mograine's Might", icon = 133052, note = "for healing" }
 local CLOTH = { rollID = 12, name = "Linen Cloth", icon = 132889 }
 
--- Methods that do nothing here, because what they change can only be checked in the game.
-local CHECKED_IN_GAME = {
+-- The stand-in for a text wraps after this many characters and is this high per line.
+local CHARACTERS_PER_LINE = 40
+local LINE_HEIGHT = 12
+
+-- Methods that do nothing here, because these tests don't look at what they change.
+local IGNORED = {
   "SetBackdrop",
   "SetClampedToScreen",
-  "SetHeight",
   "SetNonSpaceWrap",
   "SetSize",
   "SetTexture",
@@ -20,8 +23,12 @@ describe("AlertWindow", function()
   local function createRegion()
     ---@type table<string, any>
     local region = { points = {} }
-    for _, name in ipairs(CHECKED_IN_GAME) do
+    for _, name in ipairs(IGNORED) do
       region[name] = function() end
+    end
+
+    function region:SetHeight(height)
+      self.height = height
     end
 
     function region:SetPoint(...)
@@ -38,8 +45,8 @@ describe("AlertWindow", function()
       self.text = text
     end
 
-    function line.GetStringHeight()
-      return 12
+    function line:GetStringHeight()
+      return LINE_HEIGHT * math.max(1, math.ceil(#self.text / CHARACTERS_PER_LINE))
     end
 
     return line
@@ -187,6 +194,38 @@ describe("AlertWindow", function()
     ns.AlertWindow.refresh({ CLOTH })
     assert.equal(framesBefore, #frames)
     assert.same({ "On your wishlist", "Linen Cloth" }, visibleTexts())
+  end)
+
+  -- The frames made after the window are the rows, from top to bottom.
+  local function rowHeights()
+    local heights = {}
+    for i = 2, #frames do
+      heights[i - 1] = frames[i].height
+    end
+    return heights
+  end
+
+  -- A note of 100 characters, so three lines.
+  local LONG = { rollID = 13, name = "Linen Cloth", icon = 132889, note = string.rep("a", 100) }
+
+  it("makes a short row as high as the icon", function()
+    ns.AlertWindow.refresh({ MIGHT })
+    assert.same({ 32 }, rowHeights())
+    -- Padding, heading, gap, row, padding.
+    assert.equal(12 + 12 + 8 + 32 + 12, window.height)
+  end)
+
+  it("makes a row with a long note as high as its texts", function()
+    ns.AlertWindow.refresh({ LONG })
+    -- One line of name and three of note.
+    assert.same({ 48 }, rowHeights())
+    assert.equal(12 + 12 + 8 + 48 + 12, window.height)
+  end)
+
+  it("makes the window high enough for two rows and the gaps", function()
+    ns.AlertWindow.refresh({ MIGHT, LONG })
+    assert.same({ 32, 48 }, rowHeights())
+    assert.equal(12 + 12 + 8 + 32 + 8 + 48 + 12, window.height)
   end)
 
   it("shows its heading in moving mode without rows", function()

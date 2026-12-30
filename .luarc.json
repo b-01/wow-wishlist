@@ -22,6 +22,6 @@
     "format"
   ],
   "workspace.library": ["${3rd}/busted/library", "${3rd}/luassert/library"],
-  "workspace.ignoreDir": [".claude", ".superpowers", "atlas"],
+  "workspace.ignoreDir": [".claude", "atlas"],
   "workspace.checkThirdParty": false
 }
