@@ -1,0 +1,172 @@
+local game = require("tests.support.game")
+
+local function sourceFromZip(path)
+  local source = assert(io.popen("unzip -p atlas/*.zip " .. path .. " 2>/dev/null")):read("*a")
+  assert(source ~= "", "Put the AtlasLoot Classic Forever zip in atlas/")
+  return source
+end
+
+-- Runs AtlasLoot's real favourites code, with stand-ins for what it calls outside those two files.
+-- Gives back the favourites with AtlasLoot's own empty lists.
+local function loadFavourites()
+  local globals = getfenv(1)
+  -- AtlasLoot's files ask for getfenv(0), which would be busted's globals and not the test's.
+  getfenv = function()
+    return globals
+  end
+
+  format = string.format
+  GetInventoryItemID = function() end
+  LibStub = {
+    GetLibrary = function()
+      return {}
+    end,
+  }
+  C_Item = {
+    GetItemInfo = function() end,
+    DoesItemExistByID = function()
+      return true
+    end,
+  }
+  C_EquipmentSet = {
+    GetEquipmentSetIDs = function()
+      return {}
+    end,
+  }
+  C_AddOns = { GetAddOnInfo = function() end }
+  AtlasLoot = {
+    Locales = setmetatable({}, {
+      __index = function(_, key)
+        return key
+      end,
+    }),
+    AtlasLootDBDefaults = { profile = { Addons = {} }, global = { Addons = {} } },
+    db = { Addons = {} },
+    dbGlobal = { Addons = {} },
+    AddInitFunc = function() end,
+    SlashCommands = { Add = function() end },
+    Tooltip = { AddHookFunction = function() end },
+  }
+
+  for _, path in ipairs({
+    "AtlasLootClassic/Addons/Addons.lua",
+    "AtlasLootClassic/Addons/Favourites.lua",
+  }) do
+    local chunk = assert(loadstring(sourceFromZip(path), "@" .. path))
+    setfenv(chunk, globals)
+    chunk("AtlasLootClassic", { ICONS_PATH = "icons/" })
+  end
+
+  local favourites = AtlasLoot.Addons:GetAddon("Favourites")
+  favourites.GUI = { ItemListUpdate = function() end, OnStatusChanged = function() end }
+  -- The files were just run, so these tables are fresh for every test.
+  AtlasLoot.db.Addons.Favourites = favourites.DbDefaults
+  AtlasLoot.dbGlobal.Addons.Favourites = favourites.GlobalDbDefaults
+  return favourites
+end
+
+local function put(list, itemID, note)
+  list[itemID] = true
+  if note then
+    list.notes = list.notes or {}
+    list.notes[itemID] = note
+  end
+end
+
+describe("AtlasLoot", function()
+  local ns, favourites, activeList
+
+  -- Adds a list to the profile or global database and switches it on.
+  local function switchedOnList(listID, isGlobal)
+    local db = isGlobal and favourites.globalDb or favourites.db
+    db.lists[listID] = {}
+    db.activeSubLists[listID] = isGlobal
+    return db.lists[listID]
+  end
+
+  before_each(function()
+    game.reset()
+    favourites = loadFavourites()
+    favourites:UpdateDb()
+    activeList = favourites.activeList
+    put(activeList, 7723, "main hand for healing")
+    put(activeList, 6948)
+    favourites:UpdateDb()
+
+    ns = game.load({ "AtlasLoot.lua" })
+    assert.is_true(ns.AtlasLoot.connect())
+  end)
+
+  it("finds an item on the active list with its note", function()
+    assert.same({ note = "main hand for healing" }, ns.AtlasLoot.find(7723))
+  end)
+
+  it("finds an item without a note", function()
+    assert.same({}, ns.AtlasLoot.find(6948))
+  end)
+
+  it("returns nil for an item on no list", function()
+    assert.is_nil(ns.AtlasLoot.find(2589))
+  end)
+
+  it("finds an item on a switched-on profile list", function()
+    put(switchedOnList("P2", false), 2589, "offhand")
+    favourites:UpdateDb()
+    assert.same({ note = "offhand" }, ns.AtlasLoot.find(2589))
+  end)
+
+  it("finds an item on a switched-on global list", function()
+    put(switchedOnList("G2", true), 2589, "offhand")
+    favourites:UpdateDb()
+    assert.same({ note = "offhand" }, ns.AtlasLoot.find(2589))
+  end)
+
+  it("prefers the active list's note", function()
+    put(activeList, 2589, "first")
+    put(switchedOnList("P2", false), 2589, "second")
+    favourites:UpdateDb()
+    assert.same({ note = "first" }, ns.AtlasLoot.find(2589))
+  end)
+
+  it("uses another list's note when the active one has none", function()
+    put(activeList, 2589)
+    put(switchedOnList("P2", false), 2589, "second")
+    favourites:UpdateDb()
+    assert.same({ note = "second" }, ns.AtlasLoot.find(2589))
+  end)
+
+  it("ignores the note left behind by an item removed from the active list", function()
+    put(activeList, 2589, "removed")
+    put(switchedOnList("P2", false), 2589, "offhand")
+    favourites:UpdateDb()
+    assert.is_true(favourites:RemoveItemID(2589))
+    assert.same({ note = "offhand" }, ns.AtlasLoot.find(2589))
+  end)
+
+  it("sees an item added after connecting", function()
+    assert.is_true(favourites:AddItemID(2589))
+    assert.same({}, ns.AtlasLoot.find(2589))
+  end)
+
+  it("doesn't connect when IsFavouriteItemID is gone", function()
+    favourites.IsFavouriteItemID = nil
+    assert.is_false(ns.AtlasLoot.connect())
+    assert.is_nil(ns.AtlasLoot.find(7723))
+  end)
+
+  it("doesn't connect when the other lists can't be read", function()
+    favourites.subItems = nil
+    assert.is_false(ns.AtlasLoot.connect())
+    assert.is_nil(ns.AtlasLoot.find(7723))
+  end)
+end)
+
+-- A block of its own, because busted can't take away a global that a before_each has set.
+describe("AtlasLoot when it isn't there", function()
+  it("doesn't connect without AtlasLoot", function()
+    game.reset()
+    local ns = game.load({ "AtlasLoot.lua" })
+    assert.is_false(ns.AtlasLoot.connect())
+    assert.is_nil(ns.AtlasLoot.find(7723))
+  end)
+end)

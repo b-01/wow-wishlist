@@ -4,7 +4,14 @@
     "WowWishlistDB",
     "SLASH_WOWWISHLIST1",
     "SlashCmdList",
-    "CreateFrame"
+    "CreateFrame",
+    "AtlasLoot",
+    "C_AddOns",
+    "C_EquipmentSet",
+    "C_Item",
+    "GetInventoryItemID",
+    "LibStub",
+    "format"
   ],
   "workspace.library": ["${3rd}/busted/library", "${3rd}/luassert/library"],
   "workspace.ignoreDir": [".claude", ".superpowers", "atlas"],

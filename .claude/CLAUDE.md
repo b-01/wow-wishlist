@@ -42,5 +42,6 @@ tools/check.sh         every check in one command
 - `busted` runs the tests. They run on Lua 5.1, the game's version.
 - `stylua WowWishlist tests` formats the code.
 
-When the addon or a test starts using another game function, add its name to `.luacheckrc` and
-`.luarc.json`.
+When the addon or a test starts using another game function, add its name to `.luarc.json` and
+`.luacheckrc`. In `.luacheckrc`, names the addon uses go under `read_globals`, and names tests
+stand in for go in its `tests` section.

@@ -3,8 +3,22 @@ std = "lua51"
 -- The only global names the addon itself may set.
 globals = { "WowWishlistDB", "SLASH_WOWWISHLIST1", "SlashCmdList" }
 
+-- Other addons' and the game's names that the addon only reads.
+read_globals = { "AtlasLoot" }
+
 -- Tests may also replace game functions with stand-ins.
 files["tests"] = {
   std = "+busted",
-  globals = { "CreateFrame", "print" },
+  globals = {
+    "AtlasLoot",
+    "C_AddOns",
+    "C_EquipmentSet",
+    "C_Item",
+    "CreateFrame",
+    "GetInventoryItemID",
+    "LibStub",
+    "format",
+    "getfenv",
+    "print",
+  },
 }
