@@ -4,6 +4,7 @@
 ## Dependencies: AtlasLootClassic
 ## SavedVariables: WowWishlistDB
 
+ItemInput.lua
 AtlasLoot.lua
 Rolls.lua
 AlertWindow.lua
