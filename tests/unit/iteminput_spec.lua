@@ -44,7 +44,7 @@ describe("ItemInput", function()
     "77.23",
     "https://www.wowhead.com/forever/npc=3976/scarlet-commander-mograine",
     "https://www.wowhead.com/forever/itemset=163",
-    -- One more than the biggest number the game's functions take.
+    -- One more than the highest ID there can be.
     "2147483648",
     "https://www.wowhead.com/forever/item=99999999999999999999",
   }) do

@@ -8,7 +8,7 @@ goes away when the roll ends, and the X next to it hides it sooner.
   note if you like, and click Add. The item goes on AtlasLoot's active list. If it's already there,
   only its note changes, and an empty note field leaves the old note as it is. Links have to be for
   WoW: Forever, with `/forever/` in them, because item IDs can be different in other versions.
-- `/wishlist move` lets you drag the window somewhere else. Type it again when you're done.
+- `/wishlist move` lets you drag the alert window somewhere else. Type it again when you're done.
 - `/wishlist test` shows the alert for one of your wishlist items, as if it had dropped, so you
   can see it without waiting for a drop. It goes away after 60 seconds.
 

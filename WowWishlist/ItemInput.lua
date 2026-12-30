@@ -3,7 +3,7 @@ local _, ns = ...
 local ItemInput = {}
 ns.ItemInput = ItemInput
 
--- The game's functions raise an error for a bigger number.
+-- The biggest 32-bit number. The game's item IDs are no bigger than that.
 local HIGHEST_ID = 2147483647
 
 -- Reads what b01 typed or pasted: an item ID, or a Wowhead link to an item.
