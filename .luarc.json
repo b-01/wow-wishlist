@@ -1,0 +1,12 @@
+{
+  "runtime.version": "Lua 5.1",
+  "diagnostics.globals": [
+    "WowWishlistDB",
+    "SLASH_WOWWISHLIST1",
+    "SlashCmdList",
+    "CreateFrame"
+  ],
+  "workspace.library": ["${3rd}/busted/library", "${3rd}/luassert/library"],
+  "workspace.ignoreDir": [".claude", ".superpowers", "atlas"],
+  "workspace.checkThirdParty": false
+}

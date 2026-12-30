@@ -1,0 +1,46 @@
+# WoW Wishlist
+
+A World of Warcraft: Forever addon that warns you when a loot roll starts for an item on your
+AtlasLoot wishlist.
+
+## Layout
+
+```
+WowWishlist/
+├── WowWishlist.toc    loads the files below in this order
+├── AtlasLoot.lua      ns.AtlasLoot: reads AtlasLoot's favourites
+├── Rolls.lua          ns.Rolls: the open alerts
+├── AlertWindow.lua    ns.AlertWindow: draws them, remembers the position
+└── Main.lua           events, sound, chat messages, /wishlist
+tests/
+├── support/game.lua   stand-ins for game functions, and loading addon files
+├── unit/              tests for one file at a time
+├── integration/       our code against AtlasLoot's real favourites code
+└── e2e/checklist.md   what to check in the game
+tools/check.sh         every check in one command
+```
+
+`AtlasLoot.lua` is the only file that knows AtlasLoot.
+
+## Constraints
+
+- World of Warcraft: Forever only: `## Interface: 16001`.
+- Works with AtlasLoot Classic Forever 1.8.5. Its folder is `AtlasLootClassic`, so the `.toc` has
+  `## Dependencies: AtlasLootClassic`.
+- AtlasLoot owns the list and the notes. This addon saves only the window position.
+- If AtlasLoot's list can't be read, say so in chat after login. Never stay silent.
+- The only global names of our own are `WowWishlistDB`, `SLASH_WOWWISHLIST1` and the
+  `SlashCmdList` entry.
+- Every addon Lua file starts with `local _, ns = ...` and adds its module to `ns`.
+- No mock mode in the addon. Stand-ins for game functions exist only in `tests/`.
+- Write comments and docs in plain language, describing the code as it is.
+- Use conventional commits and never `--no-verify`. `tools/check.sh` passes before every commit.
+
+## Commands
+
+- `tools/check.sh` runs every check: formatting, lint, types and tests.
+- `busted` runs the tests. They run on Lua 5.1, the game's version.
+- `stylua WowWishlist tests` formats the code.
+
+When the addon or a test starts using another game function, add its name to `.luacheckrc` and
+`.luarc.json`.

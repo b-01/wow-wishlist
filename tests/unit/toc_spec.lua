@@ -1,0 +1,8 @@
+describe("WowWishlist.toc", function()
+  it("declares Forever, AtlasLoot and the saved position", function()
+    local toc = assert(io.open("WowWishlist/WowWishlist.toc")):read("*a")
+    assert.matches("## Interface: 16001\n", toc, 1, true)
+    assert.matches("## Dependencies: AtlasLootClassic\n", toc, 1, true)
+    assert.matches("## SavedVariables: WowWishlistDB\n", toc, 1, true)
+  end)
+end)

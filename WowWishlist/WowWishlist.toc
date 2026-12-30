@@ -1,0 +1,5 @@
+## Interface: 16001
+## Title: WoW Wishlist
+## Version: 0.1.0
+## Dependencies: AtlasLootClassic
+## SavedVariables: WowWishlistDB
