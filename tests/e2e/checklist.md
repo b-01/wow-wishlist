@@ -20,12 +20,15 @@ Then the alert can't work the way it's built, and the other checks with a group 
 3. Open your wishlist with `/al fav` and click **Settings**. Write down what **Active list** shows
    and whether **Global lists** is ticked.
 4. Make an extra list for the checks without a group, so that you know what `/wishlist test` picks
-   from: untick **Global lists**, click **Add new list** and confirm. The new list is now the
-   **Active list**. Type `Checks` into **Name** and press Enter.
+   from: untick **Global lists**, click **Add new list** and confirm. **Active list** now shows
+   `List`, and the wishlist window has no items. If it still has some, the list wasn't made. Don't
+   type a name then, because that would rename your own list, and click **Add new list** again.
+   Once the window is empty, type `Checks` into **Name** and press Enter.
 5. Switch your other lists off. A list is switched on while **Always active for profile** is ticked,
    or, for a global list, **Always active for all Profiles**. Choose each of your other lists in
    **Active list** and untick what is ticked. Then tick **Global lists** and do the same for each
-   list there. Write down what you unticked.
+   list there. Write down what you unticked. Until you tick it again, you get no alerts for those
+   lists, so do "Back to your own lists" below even if you stop early.
 6. Untick **Global lists** and choose `Checks` in **Active list** again.
 7. Put one item on the list: open AtlasLoot with `/al` and click an item with Alt and the left mouse
    button.
@@ -77,10 +80,10 @@ type it again.
 
 ## Back to your own lists
 
-The checks with a group use your own lists.
+Do this even if you don't go on to the checks with a group.
 
-1. Open `/al fav` and click **Settings**. Make sure that **Active list** shows `Checks`, then click
-   **Delete list** and confirm.
+1. Open `/al fav` and click **Settings**. Choose `Checks` in **Active list** and untick **Always
+   active for profile**, so that its items don't set off alerts. The list can stay for next time.
 2. Tick again what you unticked. Choose each of those lists in **Active list**, with **Global
    lists** ticked for the global ones.
 3. Set **Global lists** and **Active list** back to what you wrote down at the start.
