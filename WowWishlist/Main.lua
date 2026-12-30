@@ -92,11 +92,15 @@ local TEST_SECONDS = 60
 -- Counts down from -1, so a test roll never has the ID of a real one.
 local lastTestRollID = 0
 
--- The game has to have the item's data before this is called.
+-- Called once the game is done loading the item's data, which it also is when loading failed.
 local function startTestRoll(itemID)
   lastTestRollID = lastTestRollID - 1
   local rollID = lastTestRollID
   local name, link, _, _, _, _, _, _, _, icon = C_Item.GetItemInfo(itemID)
+  if not name then
+    say("the game couldn't load that item's data. Type /wishlist test to try again.")
+    return
+  end
   if ns.Rolls.add(rollID, link, name, icon) == "added" then
     showAlerts()
     C_Timer.After(TEST_SECONDS, function()

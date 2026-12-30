@@ -348,6 +348,20 @@ describe("Main", function()
     assert.same({}, shown)
   end)
 
+  it("says so when the game can't load the item", function()
+    -- The game calls back after a failed load too, and then has nothing to tell about the item.
+    C_Item.GetItemInfo = function() end
+    game.fire("PLAYER_LOGIN")
+    testAlert()
+    assert.same(
+      { "WoW Wishlist: the game couldn't load that item's data. Type /wishlist test to try again." },
+      game.printed
+    )
+    assert.same({}, shown)
+    assert.equal(0, soundsPlayed)
+    assert.same({}, timers)
+  end)
+
   it("/wishlist test says so when AtlasLoot can't be read", function()
     connected = false
     testAlert()
