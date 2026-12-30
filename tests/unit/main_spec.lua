@@ -11,11 +11,16 @@ describe("Main", function()
   -- wishlist holds the item IDs on the lists. The test calls what's in loads when the items' data
   -- arrives, and what's in timers when their time is up.
   local wishlist, unknownItems, createdItems, loads, timers
+  -- The add window: what it was last told to show, and how often it was opened and emptied.
+  local message, opened, cleared, addWindow
+  -- What AtlasLoot was asked to add, and what it answers.
+  local addCalls, addResult
 
   before_each(function()
     game.reset()
     connected, dbAtRestore, moving, shown, soundsPlayed = true, nil, false, {}, 0
     wishlist, unknownItems, createdItems, loads, timers = { 7723 }, {}, {}, {}, {}
+    message, opened, cleared, addCalls, addResult = "", 0, 0, {}, "added"
 
     SlashCmdList = {}
     SOUNDKIT = { ALARM_CLOCK_WARNING_3 = 12889 }
@@ -76,7 +81,19 @@ describe("Main", function()
       end,
     }
 
-    game.load({ "Rolls.lua", "Main.lua" }, {
+    addWindow = {
+      open = function()
+        opened = opened + 1
+      end,
+      clear = function()
+        cleared = cleared + 1
+      end,
+      showMessage = function(text)
+        message = text
+      end,
+    }
+
+    game.load({ "ItemInput.lua", "Rolls.lua", "Main.lua" }, {
       AtlasLoot = {
         connect = function()
           return connected
@@ -91,8 +108,13 @@ describe("Main", function()
             return { note = "main hand for healing" }
           end
         end,
+        add = function(...)
+          table.insert(addCalls, { ... })
+          return addResult
+        end,
       },
       AlertWindow = window,
+      AddWindow = addWindow,
     })
   end)
 
@@ -390,13 +412,91 @@ describe("Main", function()
     assert.same({}, shown)
   end)
 
-  it("/wishlist explains itself", function()
-    SlashCmdList.WOWWISHLIST("")
+  for _, text in ipairs({ "", "  " }) do
+    it("/wishlist opens the add window with '" .. text .. "' after it", function()
+      SlashCmdList.WOWWISHLIST(text)
+      assert.equal(1, opened)
+      assert.same({}, game.printed)
+    end)
+  end
+
+  it("/wishlist explains itself after a word it doesn't know", function()
     SlashCmdList.WOWWISHLIST("remove")
     assert.is_false(moving)
-    local move = "WoW Wishlist: /wishlist move lets you drag the alert window."
-    local test = "WoW Wishlist: /wishlist test shows the alert for one of your wishlist items, "
-      .. "as if it had dropped."
-    assert.same({ move, test, move, test }, game.printed)
+    assert.equal(0, opened)
+    assert.same({
+      "WoW Wishlist: /wishlist opens a window to add an item to your wishlist.",
+      "WoW Wishlist: /wishlist move lets you drag the alert window.",
+      "WoW Wishlist: /wishlist test shows the alert for one of your wishlist items, "
+        .. "as if it had dropped.",
+    }, game.printed)
+  end)
+
+  it("hands the ID and the trimmed note to AtlasLoot", function()
+    addWindow.onAdd("https://www.wowhead.com/forever/item=7723/mograines-might", " main hand ")
+    addWindow.onAdd("7723", "   ")
+    assert.same({ { 7723, "main hand" }, { 7723, "" } }, addCalls)
+  end)
+
+  -- What was typed, and what the window says about it.
+  for text, expected in pairs({
+    ["Mograine's Might"] = "Enter a Wowhead link to an item, or an item ID.",
+    ["https://www.wowhead.com/classic/item=7723"] = "That link is for another version of the game, "
+      .. "where item IDs can be different. Use a link with /forever/ in it.",
+    ["2589"] = "The game doesn't know item 2589, so nothing was saved.",
+  }) do
+    it("saves nothing for " .. text .. " and says why", function()
+      unknownItems = { [2589] = true }
+      addWindow.onAdd(text, "main hand")
+      arrive()
+      assert.equal(expected, message)
+      assert.same({}, addCalls)
+      assert.equal(0, cleared)
+      assert.same({}, createdItems)
+    end)
+  end
+
+  it("says so when AtlasLoot can't add the item", function()
+    addResult = "failed"
+    addWindow.onAdd("7723", "main hand")
+    arrive()
+    assert.equal(
+      "Can't put items on AtlasLoot's list. AtlasLoot may have changed in an update.",
+      message
+    )
+    assert.equal(0, cleared)
+  end)
+
+  -- What AtlasLoot answers, what the window says then, and how often it empties its fields.
+  for result, expected in pairs({
+    added = { "Added " .. WISHLIST_LINK .. ".", 1 },
+    noteChanged = { "Changed the note for " .. WISHLIST_LINK .. ".", 1 },
+    alreadyThere = { WISHLIST_LINK .. " is already on your list.", 0 },
+  }) do
+    it("names the item when AtlasLoot answers " .. result, function()
+      addResult = result
+      message = "from the item before"
+      addWindow.onAdd("7723", "main hand")
+      assert.equal("", message)
+      assert.equal(expected[2], cleared)
+      arrive()
+      assert.equal(expected[1], message)
+      assert.equal(expected[2], cleared)
+      assert.same({}, game.printed)
+    end)
+  end
+
+  it("names the item by its ID when the game can't load it", function()
+    C_Item.GetItemInfo = function() end
+    addWindow.onAdd("7723", "")
+    arrive()
+    assert.equal("Added item 7723.", message)
+  end)
+
+  it("keeps the newer message when an item's name arrives late", function()
+    addWindow.onAdd("7723", "")
+    addWindow.onAdd("Mograine's Might", "")
+    arrive()
+    assert.equal("Enter a Wowhead link to an item, or an item ID.", message)
   end)
 end)

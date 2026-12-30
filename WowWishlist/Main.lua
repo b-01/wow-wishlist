@@ -134,10 +134,69 @@ local function test()
   end)
 end
 
+local function trim(text)
+  return text:match("^%s*(.-)%s*$")
+end
+
+local INPUT_PROBLEMS = {
+  notAnItem = "Enter a Wowhead link to an item, or an item ID.",
+  otherVersion = "That link is for another version of the game, where item IDs can be different. "
+    .. "Use a link with /forever/ in it.",
+}
+
+-- What the add window says for each answer of ns.AtlasLoot.add. %s is the item.
+local SAVED = {
+  added = "Added %s.",
+  noteChanged = "Changed the note for %s.",
+  alreadyThere = "%s is already on your list.",
+}
+
+-- Counts the clicks on Add, so a name that arrives late doesn't replace a newer message.
+local addCount = 0
+
+---@param text string
+---@param note string
+function ns.AddWindow.onAdd(text, note)
+  addCount = addCount + 1
+  local thisAdd = addCount
+
+  local itemID, problem = ns.ItemInput.read(text)
+  if not itemID then
+    ns.AddWindow.showMessage(INPUT_PROBLEMS[problem])
+    return
+  end
+  if not C_Item.DoesItemExistByID(itemID) then
+    ns.AddWindow.showMessage("The game doesn't know item " .. itemID .. ", so nothing was saved.")
+    return
+  end
+
+  local result = ns.AtlasLoot.add(itemID, trim(note))
+  if result == "failed" then
+    ns.AddWindow.showMessage(
+      "Can't put items on AtlasLoot's list. AtlasLoot may have changed in an update."
+    )
+    return
+  end
+
+  if result ~= "alreadyThere" then
+    ns.AddWindow.clear()
+  end
+  -- The item's name may have to be loaded first. Until then the old message would be wrong.
+  ns.AddWindow.showMessage("")
+  Item:CreateFromItemID(itemID):ContinueOnItemLoad(function()
+    if thisAdd == addCount then
+      local _, link = C_Item.GetItemInfo(itemID)
+      ns.AddWindow.showMessage(SAVED[result]:format(link or ("item " .. itemID)))
+    end
+  end)
+end
+
 SLASH_WOWWISHLIST1 = "/wishlist"
 SlashCmdList.WOWWISHLIST = function(text)
-  local command = text:lower():match("^%s*(.-)%s*$")
-  if command == "move" then
+  local command = trim(text:lower())
+  if command == "" then
+    ns.AddWindow.open()
+  elseif command == "move" then
     if ns.AlertWindow.toggleMoving() then
       say("drag the window, then type /wishlist move again.")
     else
@@ -146,6 +205,7 @@ SlashCmdList.WOWWISHLIST = function(text)
   elseif command == "test" then
     test()
   else
+    say("/wishlist opens a window to add an item to your wishlist.")
     say("/wishlist move lets you drag the alert window.")
     say("/wishlist test shows the alert for one of your wishlist items, as if it had dropped.")
   end

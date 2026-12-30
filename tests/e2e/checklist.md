@@ -78,6 +78,40 @@ type it again.
       right beside the X.
       **Expected:** the character or creature is targeted, and the alert stays.
 
+## Add items
+
+Items go on the active list, which is still `Checks`. Paste with Ctrl+V.
+
+- [ ] Type `/wishlist`.
+      **Expected:** a window with the heading "Add to your wishlist" opens, and there's no chat
+      message. The cursor is in the first field, and the two fields, the button and the X don't
+      overlap.
+- [ ] Find an item on Wowhead's WoW: Forever pages that isn't on the list yet. Copy the link from
+      your browser's address bar and paste it into the first field. Press Tab, type a note, and
+      click **Add**.
+      **Expected:** the window says "Added" and the name of the right item. Both fields are empty,
+      and the cursor is in the first one again.
+- [ ] Open `/al fav`, look at the `Checks` list, and click the item with Alt and the right mouse
+      button.
+      **Expected:** the item is on the list, and AtlasLoot shows your note.
+- [ ] Type the ID of the same item, which is the number after `item=` in the link, and a different
+      note. Press Enter.
+      **Expected:** the window says that it changed the note for the item. AtlasLoot shows the new
+      note.
+- [ ] Type the same ID, leave the note empty, and press Enter.
+      **Expected:** the window says that the item is already on your list. AtlasLoot still shows the
+      note.
+- [ ] Paste a link to the same item for another version, such as one with `/classic/` in it, and
+      press Enter.
+      **Expected:** the window says that the link is for another version of the game. You can read
+      the whole message, and it stays inside the window.
+- [ ] Type `99999999` into the first field and press Enter.
+      **Expected:** the window says that the game doesn't know the item. It isn't on the list.
+- [ ] Hold a key down in the note field.
+      **Expected:** the field stops taking letters after 100.
+- [ ] Press Escape while the cursor is in a field. Type `/wishlist` again and click the X.
+      **Expected:** the window closes both times. When you open it again, it's empty.
+
 ## Back to your own lists
 
 Do this even if you don't go on to the checks with a group.

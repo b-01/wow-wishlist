@@ -1,17 +1,19 @@
 # WoW Wishlist
 
 A World of Warcraft: Forever addon that warns you when a loot roll starts for an item on your
-AtlasLoot wishlist.
+AtlasLoot wishlist. It also adds items to that wishlist from a Wowhead link or an item ID.
 
 ## Layout
 
 ```
 WowWishlist/
 ├── WowWishlist.toc    loads the files below in this order
-├── AtlasLoot.lua      ns.AtlasLoot: reads AtlasLoot's favourites
+├── ItemInput.lua      ns.ItemInput: finds the item ID in a typed ID or a Wowhead link
+├── AtlasLoot.lua      ns.AtlasLoot: reads AtlasLoot's favourites and adds to them
 ├── Rolls.lua          ns.Rolls: the open alerts
 ├── AlertWindow.lua    ns.AlertWindow: draws them, remembers the position
-└── Main.lua           events, sound, chat messages, /wishlist
+├── AddWindow.lua      ns.AddWindow: the window for adding an item
+└── Main.lua           events, sound, messages, /wishlist
 tests/
 ├── support/game.lua   stand-ins for game functions, and loading addon files
 ├── unit/              our own code, with stand-ins for the game and AtlasLoot
@@ -27,7 +29,7 @@ tools/check.sh         every check in one command
 - World of Warcraft: Forever only: `## Interface: 16001`.
 - Works with AtlasLoot Classic Forever 1.8.5. Its folder is `AtlasLootClassic`, so the `.toc` has
   `## Dependencies: AtlasLootClassic`.
-- AtlasLoot owns the list and the notes. This addon saves only the window position.
+- AtlasLoot owns the list and the notes. This addon saves only the alert window's position.
 - If AtlasLoot's list can't be read, say so in chat after login. Never stay silent.
 - The only global names of our own are `WowWishlistDB`, `SLASH_WOWWISHLIST1` and the
   `SlashCmdList` entry.
