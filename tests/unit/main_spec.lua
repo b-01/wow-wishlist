@@ -375,7 +375,7 @@ describe("Main", function()
     game.fire("PLAYER_LOGIN")
     testAlert()
     assert.same(
-      { "WoW Wishlist: the game couldn't load that item's data. Type /wishlist test to try again." },
+      { "WoW Wishlist: the game couldn't load item 7723. Type /wishlist test to try again." },
       game.printed
     )
     assert.same({}, shown)

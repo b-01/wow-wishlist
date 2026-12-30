@@ -98,7 +98,7 @@ local function startTestRoll(itemID)
   local rollID = lastTestRollID
   local name, link, _, _, _, _, _, _, _, icon = C_Item.GetItemInfo(itemID)
   if not name then
-    say("the game couldn't load that item's data. Type /wishlist test to try again.")
+    say("the game couldn't load item " .. itemID .. ". Type /wishlist test to try again.")
     return
   end
   if ns.Rolls.add(rollID, link, name, icon) == "added" then
