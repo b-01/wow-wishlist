@@ -80,3 +80,30 @@ function Reader.itemIDs()
   end
   return itemIDs
 end
+
+-- Puts the item on the active list. If it's already there, only the note changes. An empty note
+-- leaves the one that's there alone.
+---@param itemID number
+---@param note string
+---@return "added"|"noteChanged"|"alreadyThere"|"failed" result nothing is saved when it failed
+function Reader.add(itemID, note)
+  -- Checked here and not in connect, because the alerts work without these two.
+  if not favourites or not favourites.AddItemID or not favourites.SetItemNote then
+    return "failed"
+  end
+
+  local alreadyThere = favourites:IsFavouriteItemID(itemID, true)
+  if not alreadyThere and not favourites:AddItemID(itemID) then
+    return "failed"
+  end
+
+  -- Only after the item is on the list, because AtlasLoot throws away the notes of other items.
+  if note ~= "" then
+    favourites:SetItemNote(itemID, note)
+  end
+
+  if not alreadyThere then
+    return "added"
+  end
+  return note ~= "" and "noteChanged" or "alreadyThere"
+end

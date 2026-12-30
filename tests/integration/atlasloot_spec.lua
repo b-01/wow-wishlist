@@ -1,5 +1,8 @@
 local game = require("tests.support.game")
 
+-- The game knows every item but this one.
+local unknownItemID
+
 local function sourceFromZip(path)
   local source = assert(io.popen("unzip -p atlas/*.zip " .. path .. " 2>/dev/null")):read("*a")
   assert(source ~= "", "Put the AtlasLoot Classic Forever zip in atlas/")
@@ -24,8 +27,8 @@ local function loadFavourites()
   }
   C_Item = {
     GetItemInfo = function() end,
-    DoesItemExistByID = function()
-      return true
+    DoesItemExistByID = function(itemID)
+      return itemID ~= unknownItemID
     end,
   }
   C_EquipmentSet = {
@@ -86,6 +89,7 @@ describe("AtlasLoot", function()
 
   before_each(function()
     game.reset()
+    unknownItemID = nil
     favourites = loadFavourites()
     favourites:UpdateDb()
     activeList = favourites.activeList
@@ -179,6 +183,64 @@ describe("AtlasLoot", function()
     assert.same({}, ns.AtlasLoot.itemIDs())
   end)
 
+  it("adds an item with its note to the active list", function()
+    assert.equal("added", ns.AtlasLoot.add(2589, "offhand"))
+    assert.is_true(activeList[2589])
+    assert.same({ note = "offhand" }, ns.AtlasLoot.find(2589))
+  end)
+
+  it("adds an item without a note", function()
+    assert.equal("added", ns.AtlasLoot.add(2589, ""))
+    assert.same({}, ns.AtlasLoot.find(2589))
+  end)
+
+  it("changes only the note of an item that's already there", function()
+    assert.equal("noteChanged", ns.AtlasLoot.add(7723, "for tanking"))
+    assert.same({ note = "for tanking" }, ns.AtlasLoot.find(7723))
+    assert.equal(2, favourites:GetNumItemsInList())
+  end)
+
+  it("leaves the note alone when no new one is given", function()
+    assert.equal("alreadyThere", ns.AtlasLoot.add(7723, ""))
+    assert.same({ note = "main hand for healing" }, ns.AtlasLoot.find(7723))
+  end)
+
+  it("adds an item that is only on another list to the active one", function()
+    local other = switchedOnList("P2", false)
+    put(other, 2589, "second")
+    favourites:UpdateDb()
+    assert.equal("added", ns.AtlasLoot.add(2589, "first"))
+    assert.same({ note = "first" }, ns.AtlasLoot.find(2589))
+    assert.equal("second", favourites:GetItemNote(2589, other))
+  end)
+
+  it("adds to the list that is active now", function()
+    favourites.db.lists.P2 = {}
+    favourites.db.activeList = { "P2", false }
+    favourites:UpdateDb()
+    assert.equal("added", ns.AtlasLoot.add(2589, "offhand"))
+    assert.is_true(favourites.db.lists.P2[2589])
+    assert.equal("offhand", favourites:GetItemNote(2589, favourites.db.lists.P2))
+    assert.is_nil(activeList[2589])
+  end)
+
+  it("says when AtlasLoot refuses the item", function()
+    unknownItemID = 2589
+    assert.equal("failed", ns.AtlasLoot.add(2589, "offhand"))
+    assert.is_nil(activeList[2589])
+    assert.is_nil(favourites:GetItemNote(2589))
+  end)
+
+  for _, name in ipairs({ "AddItemID", "SetItemNote" }) do
+    it("can't add when " .. name .. " is gone, but still finds items", function()
+      favourites[name] = nil
+      assert.is_true(ns.AtlasLoot.connect())
+      assert.equal("failed", ns.AtlasLoot.add(2589, "offhand"))
+      assert.is_nil(activeList[2589])
+      assert.same({ note = "main hand for healing" }, ns.AtlasLoot.find(7723))
+    end)
+  end
+
   -- Everything of AtlasLoot's that we need, each with a way to take it away.
   for what, takeAway in pairs({
     ["AtlasLoot.Addons is gone"] = function()
@@ -217,6 +279,7 @@ describe("AtlasLoot", function()
       assert.is_false(ns.AtlasLoot.connect())
       assert.is_nil(ns.AtlasLoot.find(7723))
       assert.is_nil(ns.AtlasLoot.itemIDs())
+      assert.equal("failed", ns.AtlasLoot.add(2589, ""))
     end)
   end
 end)
