@@ -4,7 +4,7 @@ local WISHLIST_LINK = "|cnIQ3:|Hitem:7723::::::::42:1484::75:::::::|h[Mograine's
 local OTHER_LINK = "|cnIQ1:|Hitem:2589::::::::42:1484:::::::::|h[Linen Cloth]|h|r"
 
 describe("Main", function()
-  local connected, dbAtRestore, moving, shown, soundsPlayed
+  local connected, dbAtRestore, moving, shown, soundsPlayed, window
 
   before_each(function()
     game.reset()
@@ -31,6 +31,20 @@ describe("Main", function()
       return false
     end
 
+    window = {
+      -- Copies the rows, so a test only sees changes that Main.lua asked the window to show.
+      refresh = function(rows)
+        shown = { unpack(rows) }
+      end,
+      toggleMoving = function()
+        moving = not moving
+        return moving
+      end,
+      restorePosition = function()
+        dbAtRestore = WowWishlistDB
+      end,
+    }
+
     game.load({ "Rolls.lua", "Main.lua" }, {
       AtlasLoot = {
         connect = function()
@@ -42,19 +56,7 @@ describe("Main", function()
           end
         end,
       },
-      AlertWindow = {
-        -- Copies the rows, so a test only sees changes that Main.lua asked the window to show.
-        refresh = function(rows)
-          shown = { unpack(rows) }
-        end,
-        toggleMoving = function()
-          moving = not moving
-          return moving
-        end,
-        restorePosition = function()
-          dbAtRestore = WowWishlistDB
-        end,
-      },
+      AlertWindow = window,
     })
   end)
 
@@ -155,6 +157,30 @@ describe("Main", function()
     game.fire("START_LOOT_ROLL", 11, 60000)
     game.fire("PLAYER_ENTERING_WORLD", false, false)
     assert.same({}, shown)
+  end)
+
+  it("keeps a dismissed alert away when changing zones", function()
+    GetActiveLootRollIDs = function()
+      return { 11, 12 }
+    end
+    game.fire("PLAYER_LOGIN")
+    game.fire("PLAYER_ENTERING_WORLD", true, false)
+    window.onDismiss(11)
+    assert.equal(1, #shown)
+    assert.equal(12, shown[1].rollID)
+    game.fire("PLAYER_ENTERING_WORLD", false, false)
+    assert.equal(1, #shown)
+    assert.equal(1, soundsPlayed)
+  end)
+
+  it("copes with the end of a dismissed roll", function()
+    game.fire("PLAYER_LOGIN")
+    game.fire("START_LOOT_ROLL", 11, 60000)
+    game.fire("START_LOOT_ROLL", 12, 60000)
+    window.onDismiss(11)
+    game.fire("CANCEL_LOOT_ROLL", 11)
+    assert.equal(1, #shown)
+    assert.equal(12, shown[1].rollID)
   end)
 
   it("says once that the game hides the item", function()

@@ -135,4 +135,34 @@ describe("Rolls", function()
     ns.Rolls.clear()
     assert.same({}, ns.Rolls.rows())
   end)
+
+  it("doesn't show a dismissed roll again while it's open", function()
+    ns.Rolls.start(11)
+    ns.Rolls.start(12)
+    ns.Rolls.dismiss(11)
+    assert.same({ 12 }, rollIDs())
+    ns.Rolls.keepOnly({ 11, 12 })
+    assert.equal("ignored", ns.Rolls.start(11))
+    assert.same({ 12 }, rollIDs())
+  end)
+
+  local endings = {
+    ["its end"] = function()
+      ns.Rolls.remove(11)
+    end,
+    ["the end of all rolls"] = function()
+      ns.Rolls.clear()
+    end,
+    ["it is no longer open"] = function()
+      ns.Rolls.keepOnly({})
+    end,
+  }
+  for name, endRoll in pairs(endings) do
+    it("forgets a dismissed roll once it has ended: " .. name, function()
+      ns.Rolls.start(11)
+      ns.Rolls.dismiss(11)
+      endRoll()
+      assert.equal("added", ns.Rolls.start(11))
+    end)
+  end
 end)

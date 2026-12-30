@@ -53,8 +53,13 @@ describe("AlertWindow", function()
   end
 
   -- A frame that remembers what these tests look at.
-  local function createFrame()
+  local function createFrame(kind, _, parent, template)
     local frame = createRegion()
+    frame.kind = kind
+    frame.parent = parent
+    frame.template = template
+    -- In the game a button takes the mouse without being told to.
+    frame.takesMouse = kind == "Button" or nil
     frame.shown = true
     frame.lines = {}
     frame.scripts = {}
@@ -137,10 +142,21 @@ describe("AlertWindow", function()
     return texts
   end
 
+  -- A frame can only be seen if the frames it is in are shown too.
+  local function isVisible(frame)
+    while frame and frame ~= UIParent do
+      if not frame.shown then
+        return false
+      end
+      frame = frame.parent
+    end
+    return true
+  end
+
   local function framesTakingMouse()
     local found = {}
     for _, frame in ipairs(frames) do
-      if frame.takesMouse then
+      if frame.takesMouse and isVisible(frame) then
         table.insert(found, frame)
       end
     end
@@ -196,13 +212,30 @@ describe("AlertWindow", function()
     assert.same({ "On your wishlist", "Linen Cloth" }, visibleTexts())
   end)
 
-  -- The frames made after the window are the rows, from top to bottom.
+  -- The frames made after the window are the rows, from top to bottom, and their X buttons.
   local function rowHeights()
     local heights = {}
     for i = 2, #frames do
-      heights[i - 1] = frames[i].height
+      if frames[i].kind == "Frame" then
+        table.insert(heights, frames[i].height)
+      end
     end
     return heights
+  end
+
+  -- The X of every row, from top to bottom.
+  local function closeButtons()
+    local buttons = {}
+    for _, frame in ipairs(frames) do
+      if frame.kind == "Button" then
+        table.insert(buttons, frame)
+      end
+    end
+    return buttons
+  end
+
+  local function click(button)
+    button.scripts.OnClick(button, "LeftButton")
   end
 
   -- A note of 100 characters, so three lines.
@@ -249,15 +282,39 @@ describe("AlertWindow", function()
     assert.is_true(window.shown)
   end)
 
-  it("takes mouse clicks only in moving mode", function()
+  it("lets only the X take the mouse", function()
     ns.AlertWindow.refresh({ MIGHT, CLOTH })
+    local first, second = unpack(closeButtons())
+    assert.equal("UIPanelCloseButtonNoScripts", first.template)
     -- Not nil: the window has to switch the mouse off itself and not rely on the game.
     assert.is_false(window.takesMouse)
-    assert.same({}, framesTakingMouse())
+    assert.same({ first, second }, framesTakingMouse())
     ns.AlertWindow.toggleMoving()
-    assert.same({ window }, framesTakingMouse())
+    assert.same({ window, first, second }, framesTakingMouse())
     ns.AlertWindow.toggleMoving()
-    assert.same({}, framesTakingMouse())
+    ns.AlertWindow.refresh({ CLOTH })
+    assert.same({ first }, framesTakingMouse())
+  end)
+
+  it("tells which roll was dismissed", function()
+    local dismissed = {}
+    ns.AlertWindow.onDismiss = function(rollID)
+      table.insert(dismissed, rollID)
+    end
+    ns.AlertWindow.refresh({ MIGHT, CLOTH })
+    click(closeButtons()[2])
+    assert.same({ 12 }, dismissed)
+  end)
+
+  it("dismisses the roll that a row shows now", function()
+    local dismissed = {}
+    ns.AlertWindow.onDismiss = function(rollID)
+      table.insert(dismissed, rollID)
+    end
+    ns.AlertWindow.refresh({ MIGHT, CLOTH })
+    ns.AlertWindow.refresh({ CLOTH })
+    click(closeButtons()[1])
+    assert.same({ 12 }, dismissed)
   end)
 
   it("saves the position after dragging", function()

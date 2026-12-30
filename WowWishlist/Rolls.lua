@@ -13,6 +13,11 @@ ns.Rolls = Rolls
 ---@type Row[]
 local rows = {}
 
+-- Open rolls whose alert b01 hid. The game keeps naming them as open, so without this they would
+-- come back after a loading screen.
+---@type table<number, true>
+local dismissed = {}
+
 local function indexOf(rollID)
   for i, row in ipairs(rows) do
     if row.rollID == rollID then
@@ -31,7 +36,7 @@ function Rolls.start(rollID)
     return "hidden"
   end
   -- Both are nil for a roll that is already gone. We can be told about the same roll twice.
-  if not link or not name or indexOf(rollID) then
+  if not link or not name or indexOf(rollID) or dismissed[rollID] then
     return "ignored"
   end
 
@@ -45,15 +50,29 @@ function Rolls.start(rollID)
   return "added"
 end
 
----@param rollID number
-function Rolls.remove(rollID)
+local function removeRow(rollID)
   local i = indexOf(rollID)
   if i then
     table.remove(rows, i)
   end
 end
 
--- Drops the rows of all other rolls. We aren't always told that a roll ended.
+-- The roll has ended.
+---@param rollID number
+function Rolls.remove(rollID)
+  removeRow(rollID)
+  dismissed[rollID] = nil
+end
+
+-- Hides the alert of a roll that is still open.
+---@param rollID number
+function Rolls.dismiss(rollID)
+  removeRow(rollID)
+  dismissed[rollID] = true
+end
+
+-- Drops the rows of all other rolls and forgets that they were dismissed. We aren't always told
+-- that a roll ended.
 ---@param rollIDs number[]
 function Rolls.keepOnly(rollIDs)
   local open = {}
@@ -66,10 +85,16 @@ function Rolls.keepOnly(rollIDs)
       table.remove(rows, i)
     end
   end
+  for rollID in pairs(dismissed) do
+    if not open[rollID] then
+      dismissed[rollID] = nil
+    end
+  end
 end
 
 function Rolls.clear()
   rows = {}
+  dismissed = {}
 end
 
 ---@return Row[] rows in the order the rolls started

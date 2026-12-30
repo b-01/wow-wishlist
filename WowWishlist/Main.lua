@@ -25,6 +25,12 @@ local function startRolls(rollIDs)
   end
 end
 
+---@param rollID number
+function ns.AlertWindow.onDismiss(rollID)
+  ns.Rolls.dismiss(rollID)
+  ns.AlertWindow.refresh(ns.Rolls.rows())
+end
+
 local onEvent = {}
 
 function onEvent.PLAYER_LOGIN()

@@ -1,5 +1,7 @@
 local _, ns = ...
 
+---@class AlertWindow
+---@field onDismiss fun(rollID: number) Set by Main.lua. Called when b01 clicks a row's X.
 local AlertWindow = {}
 ns.AlertWindow = AlertWindow
 
@@ -7,8 +9,10 @@ local WIDTH = 300
 local PADDING = 12
 local GAP = 8
 local ICON_SIZE = 32
+local CLOSE_SIZE = 20
 local ROW_WIDTH = WIDTH - 2 * PADDING
-local TEXT_WIDTH = ROW_WIDTH - ICON_SIZE - GAP
+-- Stops short of the X, so a long text never runs under it.
+local TEXT_WIDTH = ROW_WIDTH - ICON_SIZE - GAP - GAP - CLOSE_SIZE
 
 local FIRST_POSITION = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 200 }
 
@@ -62,6 +66,14 @@ local function createRowFrame(above)
   -- Also breaks a word that is longer than the line, such as a link.
   frame.note:SetNonSpaceWrap(true)
 
+  local close = CreateFrame("Button", nil, frame, "UIPanelCloseButtonNoScripts")
+  close:SetSize(CLOSE_SIZE, CLOSE_SIZE)
+  close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+  close:SetScript("OnClick", function()
+    -- Read at the click, because a row is filled again with another roll when one above it goes.
+    AlertWindow.onDismiss(frame.rollID)
+  end)
+
   return frame
 end
 
@@ -69,6 +81,7 @@ end
 ---@param row Row
 ---@return number height
 local function fillRowFrame(frame, row)
+  frame.rollID = row.rollID
   frame.icon:SetTexture(row.icon)
   frame.name:SetText(row.name)
   frame.note:SetText(row.note or "")
