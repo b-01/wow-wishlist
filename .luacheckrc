@@ -42,6 +42,7 @@ files["tests"] = {
     "format",
     "getfenv",
     "issecretvalue",
+    "math.random",
     "print",
   },
 }

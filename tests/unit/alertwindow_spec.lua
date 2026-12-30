@@ -12,9 +12,7 @@ local IGNORED = {
   "SetBackdrop",
   "SetClampedToScreen",
   "SetNonSpaceWrap",
-  "SetSize",
   "SetTexture",
-  "SetWidth",
 }
 
 describe("AlertWindow", function()
@@ -25,6 +23,14 @@ describe("AlertWindow", function()
     local region = { points = {} }
     for _, name in ipairs(IGNORED) do
       region[name] = function() end
+    end
+
+    function region:SetSize(width, height)
+      self.width, self.height = width, height
+    end
+
+    function region:SetWidth(width)
+      self.width = width
     end
 
     function region:SetHeight(height)
@@ -311,6 +317,28 @@ describe("AlertWindow", function()
     ns.AlertWindow.refresh({ MIGHT, CLOTH })
     for _, button in ipairs(closeButtons()) do
       assert.equal(button.parent:GetFrameLevel() + 1, button:GetFrameLevel())
+    end
+  end)
+
+  it("puts a small X in the top right corner of its row", function()
+    ns.AlertWindow.refresh({ MIGHT, CLOTH })
+    for _, button in ipairs(closeButtons()) do
+      assert.same({ { "TOPRIGHT", button.parent, "TOPRIGHT", 0, 0 } }, button.points)
+      assert.equal(20, button.width)
+      assert.equal(20, button.height)
+    end
+  end)
+
+  it("keeps the texts clear of the X", function()
+    ns.AlertWindow.refresh({ MIGHT })
+    local button = closeButtons()[1]
+    local row = button.parent
+    assert.equal(276, row.width)
+    -- The texts start 8 right of the icon, and need 8 between them and the X.
+    assert.same({ { "TOPLEFT", row.icon, "TOPRIGHT", 8, 0 } }, row.name.points)
+    assert.same({ { "TOPLEFT", row.name, "BOTTOMLEFT", 0, 0 } }, row.note.points)
+    for _, text in ipairs({ row.name, row.note }) do
+      assert.is_true(row.icon.width + 8 + text.width + 8 + button.width <= row.width)
     end
   end)
 

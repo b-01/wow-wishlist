@@ -323,17 +323,38 @@ describe("Main", function()
     assert.same({ 11 }, shownRollIDs())
   end)
 
-  it("only picks items the game knows", function()
-    wishlist, unknownItems = { 6948, 7723 }, { [6948] = true }
+  -- From here to the end of the test, math.random answers 2. Returns the numbers it was asked for.
+  local function pickSecond()
+    local random = math.random
+    finally(function()
+      math.random = random
+    end)
+
+    local asked = {}
+    ---@diagnostic disable-next-line: duplicate-set-field
+    math.random = function(upTo)
+      table.insert(asked, upTo)
+      return 2
+    end
+    return asked
+  end
+
+  it("picks one of the items at random", function()
+    wishlist = { 2589, 7723 }
+    local asked = pickSecond()
     game.fire("PLAYER_LOGIN")
-    -- The item is picked at random, so once could be luck.
-    for _ = 1, 30 do
-      testAlert()
-    end
-    assert.equal(30, #createdItems)
-    for _, itemID in ipairs(createdItems) do
-      assert.equal(7723, itemID)
-    end
+    testAlert()
+    assert.same({ 2 }, asked)
+    assert.same({ 7723 }, createdItems)
+  end)
+
+  it("only picks items the game knows", function()
+    wishlist, unknownItems = { 6948, 2589, 7723 }, { [6948] = true }
+    local asked = pickSecond()
+    game.fire("PLAYER_LOGIN")
+    testAlert()
+    assert.same({ 2 }, asked)
+    assert.same({ 7723 }, createdItems)
   end)
 
   it("says so when there's no item to test with", function()
