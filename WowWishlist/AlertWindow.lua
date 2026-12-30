@@ -32,7 +32,7 @@ window:SetScript("OnDragStop", function()
   local point, _, relativePoint, x, y = window:GetPoint(1)
   WowWishlistDB.position = { point = point, relativePoint = relativePoint, x = x, y = y }
 end)
--- The window may lie over the roll buttons, so clicks have to go through it.
+-- Clicks have to reach whatever is behind the window.
 window:EnableMouse(false)
 
 local heading = window:CreateFontString(nil, "ARTWORK", "GameFontNormalLeft")

@@ -2,12 +2,13 @@
 
 Go through this from top to bottom. Tick a box when you see what it says after **Expected**.
 
-**Stop if the alert can't work at all.** Nobody has confirmed in the game yet that addons can see
-which item is being rolled on. That's why it's the first thing to check. Stop there if one of
-these happens:
+**Stop if the alert can't work at all.** Only the game can show whether addons can see which item
+is being rolled on. That's why it's the first thing to check. Stop there if one of these happens:
 
 - The chat says `WoW Wishlist: the game hides which item is being rolled on, so I can't check it.`
-- A roll starts for an item on your wishlist and nothing happens at all.
+- A roll starts for an item on your wishlist and nothing happens at all. First make sure that
+  AtlasLoot's own tooltip for the item shows it as a favourite. It doesn't for an item that is only
+  on a list that isn't switched on, and then it's right that nothing happens.
 
 Then the alert can't work the way it's built, and the other checks don't matter.
 
@@ -67,10 +68,12 @@ You don't need a group for this.
 - [ ] Two wishlist items are rolled at the same time.
       **Expected:** both are in the window, one below the other, and nothing overlaps. When one
       roll ends, only that item goes away.
-- [ ] Before a roll, use `/wishlist move` to drag the window to where the game shows its roll
-      buttons, and type `/wishlist move` again. Then click a roll button that lies under the
-      alert.
-      **Expected:** the button works as if the alert weren't there.
+- [ ] While a roll for a wishlist item is open, type `/wishlist move`, drag the window so that it
+      partly covers the game's roll window, and type `/wishlist move` again. Click a character or
+      creature in the game world through a part of the alert that doesn't cover the roll window.
+      Then click a roll button where the two overlap.
+      **Expected:** the character or creature is targeted, the roll window is drawn over the alert,
+      and the button works.
 
 ## Without AtlasLoot
 
